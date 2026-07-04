@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Certificate of Completion — Your License, Your Empire</title>
+</head>
+<body style="margin:0;background:#0C0C0E;">
+
+<!-- ============================================================= -->
+<!--  This page works two ways:                                    -->
+<!--  1) Standalone: open directly, learners type their name and   -->
+<!--     download a PNG certificate.                                -->
+<!--  2) Teachable: copy everything between PASTE START/END into a  -->
+<!--     Code/HTML block on a "Certificate" lesson at the end of    -->
+<!--     the course.                                                -->
+<!-- ============================================================= -->
+
+<!-- ========================== PASTE START ========================== -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,900;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700&family=Great+Vibes&display=swap');
+
+.cert-wrap{
+  --gold:#C8A150;--gold-light:#E4C67E;--gold-deep:#9A7322;
+  --ink:#141210;--muted:#8b8378;
+  max-width:880px;width:100%;margin:0 auto;padding:44px 24px 60px;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:#0C0C0E;color:#EDEAE3;box-sizing:border-box;
+}
+.cert-wrap *{box-sizing:border-box}
+.cert-head{text-align:center;margin-bottom:30px}
+.cert-eyebrow{font-size:11px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
+.cert-title{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:#fff;margin-bottom:8px}
+.cert-sub{font-size:14.5px;color:#9C988D;max-width:520px;margin:0 auto;line-height:1.6}
+
+.cert-form{background:#16161A;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:26px 28px;margin-bottom:30px}
+.cert-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.cert-field{display:flex;flex-direction:column;gap:7px}
+.cert-lbl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.cert-input{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:9px;padding:12px 14px;font-size:15px;color:#fff;width:100%;outline:none;transition:border-color .2s;font-family:'Inter',sans-serif}
+.cert-input:focus{border-color:var(--gold)}
+.cert-input::placeholder{color:#6E6B63}
+.cert-btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.cert-btn{flex:1;min-width:160px;padding:14px 18px;border-radius:10px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;transition:all .2s;border:1px solid transparent;cursor:pointer;font-family:'Inter',sans-serif}
+.cert-btn.primary{background:var(--gold);color:#1a1407}
+.cert-btn.primary:hover{background:var(--gold-light);transform:translateY(-1px)}
+.cert-btn.secondary{background:transparent;border-color:rgba(255,255,255,.18);color:#EDEAE3}
+.cert-btn.secondary:hover{border-color:var(--gold);color:var(--gold-light)}
+
+.cert-stage{background:#000;border-radius:16px;padding:18px;display:flex;justify-content:center;overflow-x:auto}
+#certCanvas{width:100%;max-width:800px;height:auto;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.cert-note{text-align:center;font-size:11.5px;color:#6E6B63;margin-top:16px;line-height:1.6;font-style:italic}
+
+@media(max-width:600px){ .cert-row{grid-template-columns:1fr} }
+</style>
+
+<div class="cert-wrap">
+  <div class="cert-head">
+    <div class="cert-eyebrow">Nurse Empire Academy</div>
+    <div class="cert-title">Your Certificate of Completion</div>
+    <div class="cert-sub">Enter your name below and your certificate updates instantly. Download it as an image, or print it directly.</div>
+  </div>
+
+  <div class="cert-form">
+    <div class="cert-row">
+      <div class="cert-field">
+        <label class="cert-lbl">Your Full Name</label>
+        <input class="cert-input" id="certName" type="text" placeholder="e.g. Maya R. Alvarez, RN" maxlength="46" oninput="drawCert()">
+      </div>
+      <div class="cert-field">
+        <label class="cert-lbl">Date Completed</label>
+        <input class="cert-input" id="certDate" type="text" placeholder="e.g. July 18, 2026" maxlength="28" oninput="drawCert()">
+      </div>
+    </div>
+    <div class="cert-btn-row">
+      <button class="cert-btn primary" onclick="downloadCert()">Download Certificate (PNG)</button>
+      <button class="cert-btn secondary" onclick="printCert()">Print Certificate</button>
+    </div>
+  </div>
+
+  <div class="cert-stage">
+    <canvas id="certCanvas" width="1650" height="1275"></canvas>
+  </div>
+  <div class="cert-note">Your certificate ID is generated automatically and is unique to this browser session — a simple way to personalize and verify your copy.</div>
+</div>
+
+<script>
+(function(){
+  var canvas = document.getElementById('certCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var certId = 'NEA-' + new Date().getFullYear() + '-' + Math.random().toString(36).slice(2,8).toUpperCase();
+
+  var GOLD = '#BE9A52', GOLD_DEEP = '#8C6C2E', INK = '#1C1710', MUTED = '#8a8072', CREAM = '#F8F3E7', CREAM2='#EEE4CE';
+
+  function todayStr(){
+    var d = new Date();
+    var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+  }
+
+  // draw text along a circular arc (used for the seal ring copy)
+  function drawArcText(text, cx, cy, radius, startDeg, endDeg, font, color, tracking){
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.font = font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var start = startDeg * Math.PI/180, end = endDeg * Math.PI/180;
+    var n = text.length;
+    for(var i=0;i<n;i++){
+      var t = n===1?0.5:i/(n-1);
+      var ang = start + t*(end-start);
+      var x = cx + radius*Math.cos(ang), y = cy + radius*Math.sin(ang);
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(ang + Math.PI/2);
+      ctx.fillText(text[i], 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // seal / emblem — concentric rings, arc copy, and a monogram
+  function drawSeal(cx, cy, r){
+    ctx.save();
+    // outer + inner ring
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = GOLD_DEEP; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx,cy,r-9,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx,cy,r-58,0,Math.PI*2); ctx.stroke();
+
+    // tick marks around the ring (like a dial)
+    for(var i=0;i<48;i++){
+      var a = (i/48)*Math.PI*2;
+      var inr = r-9, outr = (i%12===0)? r-16 : r-13;
+      ctx.strokeStyle = (i%12===0) ? GOLD_DEEP : 'rgba(140,108,46,0.45)';
+      ctx.lineWidth = (i%12===0) ? 1.4 : 0.8;
+      ctx.beginPath();
+      ctx.moveTo(cx+inr*Math.cos(a), cy+inr*Math.sin(a));
+      ctx.lineTo(cx+outr*Math.cos(a), cy+outr*Math.sin(a));
+      ctx.stroke();
+    }
+
+    // arc copy — top
+    drawArcText('NURSE EMPIRE ACADEMY', cx, cy, r-32, -158, -22, '700 13px Inter, sans-serif', GOLD_DEEP);
+    // arc copy — bottom (small dots as separators instead of upside-down text)
+    ctx.fillStyle = GOLD_DEEP;
+    [ -60, 0, 60 ].forEach(function(dx){
+      ctx.beginPath(); ctx.arc(cx+dx, cy+r-30, 1.6, 0, Math.PI*2); ctx.fill();
+    });
+
+    // monogram
+    ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle = INK;
+    ctx.font = '600 40px "Playfair Display", serif';
+    ctx.fillText('N·E·A', cx, cy+14);
+
+    ctx.strokeStyle = GOLD_DEEP; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx-26, cy+30); ctx.lineTo(cx+26, cy+30); ctx.stroke();
+    ctx.fillStyle = MUTED;
+    ctx.font = '600 10px Inter, sans-serif';
+    ctx.save(); ctx.letterSpacing = '2px'; ctx.fillText('EST. 2026', cx, cy+46); ctx.restore();
+    ctx.restore();
+  }
+
+  // engraved double-line corner bracket with a diamond terminal
+  function cornerMark(x, y, sx, sy){
+    ctx.save();
+    ctx.translate(x,y); ctx.scale(sx,sy);
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0,58); ctx.lineTo(0,0); ctx.lineTo(58,0); ctx.stroke();
+    ctx.strokeStyle = GOLD_DEEP; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(14,50); ctx.lineTo(14,14); ctx.lineTo(50,14); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0,-8); ctx.lineTo(8,0); ctx.lineTo(0,8); ctx.lineTo(-8,0); ctx.closePath();
+    ctx.fillStyle = GOLD; ctx.fill();
+    ctx.restore();
+  }
+
+  // faint diagonal linen texture across the whole card
+  function drawTexture(){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(28,23,16,0.035)';
+    ctx.lineWidth = 1;
+    for(var i=-H; i<W; i+=13){
+      ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i+H,H); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function smallDivider(cx, y){
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx-120,y); ctx.lineTo(cx-16,y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+16,y); ctx.lineTo(cx+120,y); ctx.stroke();
+    ctx.save();
+    ctx.translate(cx,y); ctx.rotate(Math.PI/4);
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(-4,-4,8,8);
+    ctx.restore();
+  }
+
+  function wrapCenteredText(text, cx, y, maxWidth, lineHeight, font, color){
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center';
+    var words = text.split(' '), line = '', lines = [];
+    for(var i=0;i<words.length;i++){
+      var test = line + words[i] + ' ';
+      if(ctx.measureText(test).width > maxWidth && line !== ''){ lines.push(line); line = words[i] + ' '; }
+      else { line = test; }
+    }
+    lines.push(line);
+    lines.forEach(function(l,i){ ctx.fillText(l.trim(), cx, y + i*lineHeight); });
+    return y + lines.length*lineHeight;
+  }
+
+  window.drawCert = function(){
+    var name = (document.getElementById('certName').value || 'Your Name Here').trim();
+    var dateVal = (document.getElementById('certDate').value || '').trim() || todayStr();
+    var cx = W/2;
+
+    ctx.clearRect(0,0,W,H);
+
+    // parchment ground
+    var grad = ctx.createLinearGradient(0,0,W,H);
+    grad.addColorStop(0, CREAM);
+    grad.addColorStop(1, CREAM2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,W,H);
+
+    drawTexture();
+
+    // faint watermark monogram
+    ctx.save();
+    ctx.globalAlpha = 0.05;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle = GOLD_DEEP;
+    ctx.font = '700 620px "Playfair Display", serif';
+    ctx.fillText('N', cx, H/2+40);
+    ctx.restore();
+
+    // vignette
+    var vg = ctx.createRadialGradient(cx,H/2,H*0.2,cx,H/2,H*0.78);
+    vg.addColorStop(0,'rgba(0,0,0,0)');
+    vg.addColorStop(1,'rgba(20,16,10,0.09)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0,0,W,H);
+
+    // triple-line border
+    ctx.strokeStyle = GOLD_DEEP; ctx.lineWidth = 3;
+    ctx.strokeRect(40,40,W-80,H-80);
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 1.4;
+    ctx.strokeRect(52,52,W-104,H-104);
+    ctx.strokeStyle = 'rgba(140,108,46,0.5)'; ctx.lineWidth = 1;
+    ctx.strokeRect(66,66,W-132,H-132);
+
+    // engraved corner brackets
+    cornerMark(92,92,1,1);
+    cornerMark(W-92,92,-1,1);
+    cornerMark(92,H-92,1,-1);
+    cornerMark(W-92,H-92,-1,-1);
+
+    // seal with flanking rules + diamonds
+    var sealY = 178, sealR = 88;
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(230,sealY); ctx.lineTo(cx-sealR-14,sealY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+sealR+14,sealY); ctx.lineTo(W-230,sealY); ctx.stroke();
+    [230, W-230].forEach(function(dx){
+      ctx.save(); ctx.translate(dx,sealY); ctx.rotate(Math.PI/4);
+      ctx.fillStyle = GOLD; ctx.fillRect(-5,-5,10,10);
+      ctx.restore();
+    });
+    drawSeal(cx, sealY, sealR);
+
+    // headline
+    ctx.textAlign = 'center';
+    ctx.fillStyle = INK;
+    ctx.font = '700 46px "Playfair Display", serif';
+    ctx.save(); ctx.letterSpacing = '1px'; ctx.fillText('CERTIFICATE OF COMPLETION', cx, 358); ctx.restore();
+
+    smallDivider(cx, 390);
+
+    // presented-to line
+    ctx.fillStyle = MUTED;
+    ctx.font = '500 17px Inter, sans-serif';
+    ctx.save(); ctx.letterSpacing='2px'; ctx.fillText('THIS CERTIFICATE IS PROUDLY PRESENTED TO', cx, 440); ctx.restore();
+
+    // NAME (script)
+    var nameSize = name.length > 34 ? 58 : name.length > 24 ? 70 : name.length > 16 ? 84 : 96;
+    ctx.fillStyle = '#171208';
+    ctx.font = '400 ' + nameSize + 'px "Great Vibes", cursive';
+    ctx.fillText(name, cx, 545);
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx-290,572); ctx.lineTo(cx+290,572); ctx.stroke();
+
+    // description
+    var descY = 626;
+    descY = wrapCenteredText(
+      'In recognition of successfully completing all twelve chapters of Your License, Your Empire — demonstrating',
+      cx, descY, 1040, 32, '400 19px Inter, sans-serif', INK
+    );
+    descY = wrapCenteredText(
+      'mastery of business formation, tax strategy, professional protection, and non-traditional career pathways.',
+      cx, descY+2, 1040, 32, '400 19px Inter, sans-serif', INK
+    );
+
+    // course wordmark + tagline
+    ctx.font = 'italic 700 30px "Playfair Display", serif';
+    ctx.fillStyle = GOLD_DEEP;
+    ctx.fillText('Your License, Your Empire', cx, descY + 58);
+    ctx.font = '600 12px Inter, sans-serif';
+    ctx.fillStyle = MUTED;
+    ctx.save(); ctx.letterSpacing='3px'; ctx.fillText('A TWELVE-CHAPTER PROFESSIONAL PROGRAM FOR NURSES', cx, descY + 86); ctx.restore();
+
+    smallDivider(cx, descY + 132);
+
+    // footer: date + signature
+    var footY = H - 168;
+    ctx.strokeStyle = 'rgba(20,16,10,0.4)'; ctx.lineWidth = 1;
+
+    ctx.beginPath(); ctx.moveTo(200, footY); ctx.lineTo(600, footY); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = '600 19px Inter, sans-serif';
+    ctx.fillStyle = INK;
+    ctx.fillText(dateVal, 400, footY - 16);
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillStyle = MUTED;
+    ctx.save(); ctx.letterSpacing='2.5px'; ctx.fillText('DATE COMPLETED', 400, footY + 28); ctx.restore();
+
+    ctx.beginPath(); ctx.moveTo(W-600, footY); ctx.lineTo(W-200, footY); ctx.stroke();
+    ctx.font = '400 36px "Great Vibes", cursive';
+    ctx.fillStyle = '#171208';
+    ctx.fillText('Alexandra Desbas', W-400, footY - 12);
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillStyle = MUTED;
+    ctx.save(); ctx.letterSpacing='2.5px'; ctx.fillText('ALEXANDRA DESBAS, MSN, RN · FOUNDER', W-400, footY + 28); ctx.restore();
+
+    // cert id
+    ctx.font = '500 12px Inter, sans-serif';
+    ctx.fillStyle = MUTED;
+    ctx.textAlign = 'center';
+    ctx.save(); ctx.letterSpacing='1px'; ctx.fillText('CERTIFICATE NO. ' + certId, cx, H - 66); ctx.restore();
+  };
+
+  window.downloadCert = function(){
+    var link = document.createElement('a');
+    var safeName = (document.getElementById('certName').value || 'certificate').trim().replace(/[^a-z0-9]+/gi,'_');
+    link.download = 'YLYE_Certificate_' + safeName + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  window.printCert = function(){
+    var dataUrl = canvas.toDataURL('image/png');
+    var w = window.open('', '_blank');
+    w.document.write('<html><head><title>Print Certificate</title><style>@page{size:landscape;margin:0}body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh}img{width:100%;height:auto}</style></head><body><img src="'+dataUrl+'" onload="setTimeout(function(){window.print();},250)"></body></html>');
+    w.document.close();
+  };
+
+  // ensure the script font is loaded before first draw for crisp text
+  if (document.fonts && document.fonts.load) {
+    Promise.all([
+      document.fonts.load('400 80px "Great Vibes"'),
+      document.fonts.load('700 25px "Playfair Display"'),
+      document.fonts.load('600 15px "Inter"')
+    ]).then(drawCert).catch(drawCert);
+  } else {
+    setTimeout(drawCert, 300);
+  }
+  drawCert();
+})();
+</script>
+<!-- =========================== PASTE END =========================== -->
+
+</body>
+</html>
